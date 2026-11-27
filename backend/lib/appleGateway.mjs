@@ -177,8 +177,8 @@ export function createGateway({
       if (inFlight >= (probing ? 1 : maxInFlight)) return // re-pumped when a call settles
       const wait = waitFor(lane)
       if (wait > 0) {
+        // Pending requests must keep the event loop alive until they are dispatched.
         timer = setTimeout(pump, wait)
-        timer.unref?.()
         return
       }
       dispatch(lane)
@@ -219,7 +219,7 @@ export function createGateway({
           queues.interactive.splice(i, 1)
           reject(new AppleRateLimitedError(requestPath, 5, 'busy, try again in a moment'))
         }, interactiveMaxWaitMs)
-        entry.timer.unref?.()
+        // This timer guarantees queued interactive requests eventually settle.
       }
       queues[lane].push(entry)
       pump()
